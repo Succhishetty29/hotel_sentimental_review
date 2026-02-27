@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Review - Hotel Review Analysis</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <div class="d-flex">
+            <!-- Sidebar -->
+            <nav class="sidebar">
+                <div class="sidebar-brand">ReviewAI</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" href="dashboard.html">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.html">Profile</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="add_review.html">Add Review</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="my_reviews.html">My Reviews</a>
+                    </li>
+                    <li class="nav-item mt-auto">
+                        <a class="nav-link" href="#" onclick="logoutUser()" style="opacity: 0.7;">Logout</a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="main-content w-100">
+                <div class="pt-3 pb-2 mb-4 border-bottom">
+                    <h1 class="h2 fw-bold">Submit a New Hotel Review</h1>
+                    <p class="text-muted">Share your experience and our AI will analyze your sentiment.</p>
+                </div>
+
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body p-4">
+                                <form id="addReviewForm">
+                                    <div class="mb-4">
+                                        <label for="hotel" class="form-label fw-bold">Which hotel did you visit?</label>
+                                        <select class="form-select form-select-lg" id="hotel" required>
+                                            <option value="" disabled selected>Select a hotel...</option>
+                                            <!-- Hotel options populated by JS -->
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">How would you rate your stay? (1-5)</label>
+                                        <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded">
+                                            <input type="range" class="form-range" id="rating" min="1" max="5" step="1" value="5" oninput="this.nextElementSibling.value = this.value">
+                                            <output class="h4 fw-bold text-primary ms-3">5</output>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label for="reviewText" class="form-label fw-bold">Tell us more about your experience</label>
+                                        <textarea class="form-control" id="reviewText" rows="6" placeholder="Write your detailed review here..." required></textarea>
+                                        <div class="form-text mt-2 text-muted">A detailed review helps our AI provide more accurate sentiment analysis.</div>
+                                    </div>
+
+                                    <div class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-primary btn-lg fw-bold py-3">Analyze & Submit Review</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="../static/js/auth.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+
+        async function fetchHotels() {
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+            try {
+                const response = await fetch(`${API_URL}/hotels`, {
+                    headers: { 'x-access-token': token }
+                });
+                const hotels = await response.json();
+                const hotelSelect = document.getElementById('hotel');
+                hotels.forEach(hotel => {
+                    const option = new Option(hotel.name, hotel.id);
+                    hotelSelect.add(option);
+                });
+            } catch (error) {
+                console.error('Error fetching hotels:', error);
+            }
+        }
+
+        document.getElementById('addReviewForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const hotelId = document.getElementById('hotel').value;
+            const reviewText = document.getElementById('reviewText').value;
+            const rating = document.getElementById('rating').value;
+
+            // Show loading state
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Analyzing sentiment...';
+
+            try {
+                const response = await fetch(`${API_URL}/reviews/add`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-access-token': token
+                    },
+                    body: JSON.stringify({ 
+                        hotel_id: parseInt(hotelId), 
+                        comment: reviewText, 
+                        rating: parseInt(rating) 
+                    })
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    alert(`Success! Our AI detected a ${result.sentiment} sentiment in your review.`);
+                    window.location.href = 'my_reviews.html';
+                } else {
+                    alert(`Error: ${result.message}`);
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            } catch (error) {
+                alert('Connection error. Please check if backend is running.');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', fetchHotels);
+    </script>
+</body>
+</html>

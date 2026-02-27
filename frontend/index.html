@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Redirecting...</title>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = 'user/login.html';
+        } else {
+            // Check role if needed, but for now redirect to user dashboard
+            window.location.href = 'user/dashboard.html';
+        }
+    </script>
+</head>
+<body>
+    <p>Redirecting to <a href="user/login.html">login</a>...</p>
+</body>
+</html>

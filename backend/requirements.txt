@@ -1,0 +1,11 @@
+Flask
+Flask-Cors
+PyMySQL
+PyJWT
+bcrypt
+scikit-learn
+pandas
+numpy
+nltk
+Flask-SQLAlchemy
+mysqlclient
